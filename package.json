@@ -1,0 +1,27 @@
+{
+  "name": "vladchess-webhook-handler",
+  "version": "1.0.0",
+  "description": "Cal.com to GA4 webhook handler for vladchess.com",
+  "main": "functions/cal-webhook.js",
+  "scripts": {
+    "dev": "netlify dev",
+    "build": "echo 'No build step required'",
+    "test": "node test-webhook.js"
+  },
+  "dependencies": {
+    "@netlify/functions": "^2.0.0",
+    "node-fetch": "^2.7.0"
+  },
+  "devDependencies": {
+    "netlify-cli": "^15.0.0"
+  },
+  "keywords": [
+    "webhook",
+    "cal.com",
+    "ga4",
+    "analytics",
+    "chess"
+  ],
+  "author": "Vlad Chess",
+  "license": "MIT"
+}

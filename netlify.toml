@@ -1,0 +1,16 @@
+[build]
+  functions = "functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Environment variables needed for production
+[context.production.environment]
+  NODE_ENV = "production"
+
+# Headers for security
+[[headers]]
+  for = "/.netlify/functions/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
