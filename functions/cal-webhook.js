@@ -13,7 +13,7 @@ exports.handler = async (event, context) => {
   try {
     // Parse Cal.com webhook payload
     const webhookData = JSON.parse(event.body);
-    
+
     console.log('Cal.com webhook received:', webhookData.triggerEvent);
 
     // Extract booking information
@@ -23,13 +23,22 @@ exports.handler = async (event, context) => {
         eventType,
         booking,
         organizer,
-        attendees
+        attendees,
+        metadata
       }
     } = webhookData;
 
+    // Check for client_id in query parameters (e.g., ?client_id=123.456)
+    // or inside the Cal.com booking metadata
+    const extractedClientId =
+      event.queryStringParameters?.client_id ||
+      event.queryStringParameters?.clientId ||
+      metadata?.client_id ||
+      booking?.metadata?.client_id;
+
     // Determine GA4 event parameters based on Cal.com event
     let gaEvent = {};
-    
+
     switch (triggerEvent) {
       case 'BOOKING_CREATED':
         gaEvent = {
@@ -46,7 +55,7 @@ exports.handler = async (event, context) => {
           }
         };
         break;
-        
+
       case 'BOOKING_PAID':
         gaEvent = {
           name: 'purchase',
@@ -62,7 +71,7 @@ exports.handler = async (event, context) => {
           }
         };
         break;
-        
+
       case 'BOOKING_CANCELLED':
         gaEvent = {
           name: 'booking_cancelled',
@@ -74,7 +83,7 @@ exports.handler = async (event, context) => {
           }
         };
         break;
-        
+
       default:
         console.log('Unhandled Cal.com event:', triggerEvent);
         return {
@@ -84,8 +93,8 @@ exports.handler = async (event, context) => {
     }
 
     // Send to GA4 Measurement Protocol
-    const ga4Response = await sendToGA4(gaEvent, attendees[0]?.email);
-    
+    const ga4Response = await sendToGA4(gaEvent, attendees[0]?.email, extractedClientId);
+
     console.log('GA4 response status:', ga4Response.status);
 
     return {
@@ -102,7 +111,7 @@ exports.handler = async (event, context) => {
 
   } catch (error) {
     console.error('Webhook processing error:', error);
-    
+
     return {
       statusCode: 500,
       body: JSON.stringify({
@@ -114,19 +123,19 @@ exports.handler = async (event, context) => {
 };
 
 // Function to send events to GA4 Measurement Protocol
-async function sendToGA4(eventData, userEmail = '') {
+async function sendToGA4(eventData, userEmail = '', overrideClientId = null) {
   const GA4_MEASUREMENT_ID = 'G-DB1X35K6RR';
   const GA4_API_SECRET = process.env.GA4_API_SECRET;
-  
+
   if (!GA4_API_SECRET) {
     console.error('GA4_API_SECRET environment variable not set');
     return { status: 'error', message: 'API secret not configured' };
   }
 
-  // Generate client ID (use email hash or random ID)
-  const clientId = userEmail 
-    ? generateClientId(userEmail) 
-    : `${Date.now()}.${Math.random()}`;
+  // Generate client ID (use explicit ID if provided, otherwise email hash or random ID)
+  const clientId = overrideClientId || (userEmail
+    ? generateClientId(userEmail)
+    : `${Date.now()}.${Math.random()}`);
 
   const payload = {
     client_id: clientId,
@@ -150,7 +159,7 @@ async function sendToGA4(eventData, userEmail = '') {
       status: response.status,
       success: response.ok
     };
-    
+
   } catch (error) {
     console.error('GA4 API error:', error);
     return {

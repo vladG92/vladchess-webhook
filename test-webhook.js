@@ -1,9 +1,12 @@
 // Test script for Cal.com webhook handler
 const { handler } = require('./functions/cal-webhook.js');
 
-// Mock Cal.com webhook payload for BOOKING_CREATED
+// Mock Cal.com webhook payload for BOOKING_CREATED (with client_id in query string)
 const mockBookingCreatedEvent = {
   httpMethod: 'POST',
+  queryStringParameters: {
+    client_id: '123456789.987654321'
+  },
   body: JSON.stringify({
     triggerEvent: 'BOOKING_CREATED',
     payload: {
@@ -60,26 +63,29 @@ const mockBookingPaidEvent = {
       attendees: [{
         name: 'John Doe',
         email: 'john@example.com'
-      }]
+      }],
+      metadata: {
+        client_id: '987654321.123456789'
+      }
     }
   })
 };
 
 async function testWebhook() {
   console.log('Testing Cal.com webhook handler...\n');
-  
+
   // Test BOOKING_CREATED event
   console.log('1. Testing BOOKING_CREATED event:');
   const bookingResult = await handler(mockBookingCreatedEvent, {});
   console.log('Response:', JSON.parse(bookingResult.body));
   console.log('Status:', bookingResult.statusCode, '\n');
-  
+
   // Test BOOKING_PAID event
   console.log('2. Testing BOOKING_PAID event:');
   const paymentResult = await handler(mockBookingPaidEvent, {});
   console.log('Response:', JSON.parse(paymentResult.body));
   console.log('Status:', paymentResult.statusCode, '\n');
-  
+
   // Test invalid method
   console.log('3. Testing GET request (should fail):');
   const invalidResult = await handler({ httpMethod: 'GET', body: '' }, {});
